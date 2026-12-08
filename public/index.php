@@ -7,7 +7,20 @@ header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 require_once __DIR__ . '/../app/config/Database.php';
 require_once __DIR__ . '/../app/core/App.php';
-foreach (['Guru','Mapel','Kelas','Siswa'] as $name) require_once __DIR__ . '/../app/controllers/' . $name . 'Controller.php';
+foreach (
+    [
+        'Guru',
+        'Mapel',
+        'Kelas',
+        'Siswa',
+
+        'Hari',
+        'AmpuMapel',
+        'Jadwal',
+    ] as $name
+) {
+    require_once __DIR__ . '/../app/controllers/' . $name . 'Controller.php';
+}
 
 try {
     $db = Database::getConnection();
@@ -17,6 +30,10 @@ try {
         'mapel' => new MapelController($db),
         'kelas' => new KelasController($db),
         'siswa' => new SiswaController($db),
+
+        'hari' => new HariController($db),
+        'ampu-mapel' => new AmpuMapelController($db),
+        'jadwal' => new JadwalController($db),
     ];
     foreach ($resources as $path => $controller) {
         $app->route('GET', "/api/{$path}", [$controller, 'index']);
