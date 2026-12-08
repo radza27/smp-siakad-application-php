@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../core/DAO/BaseDAO.php';
+require_once __DIR__ . '/../core/Model/BaseDAO.php';
 require_once __DIR__ . '/../models/NilaiSiswa.php';
 
 class NilaiSiswaDAO extends BaseDAO
