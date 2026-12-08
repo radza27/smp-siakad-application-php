@@ -13,10 +13,11 @@ foreach (
         'Mapel',
         'Kelas',
         'Siswa',
-
         'Hari',
         'AmpuMapel',
         'Jadwal',
+        'NilaiSiswa',
+        'Laporan'
     ] as $name
 ) {
     require_once __DIR__ . '/../app/controllers/' . $name . 'Controller.php';
@@ -34,6 +35,8 @@ try {
         'hari' => new HariController($db),
         'ampu-mapel' => new AmpuMapelController($db),
         'jadwal' => new JadwalController($db),
+
+        'nilai-siswa' => new NilaiSiswaController($db),
     ];
     foreach ($resources as $path => $controller) {
         $app->route('GET', "/api/{$path}", [$controller, 'index']);
@@ -47,6 +50,21 @@ try {
         http_response_code(200); header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['success'=>true,'message'=>'SIEJA Data Master API aktif.','data'=>['version'=>'1.0.0','resources'=>['guru','mapel','kelas','siswa']]]);
     });
+
+    $laporan = new LaporanController($db);
+
+    $app->route(
+        'GET',
+        '/api/laporan/jadwal-kelas',
+        [$laporan, 'jadwalKelas']
+    );
+
+    $app->route(
+        'GET',
+        '/api/laporan/nilai-siswa',
+        [$laporan, 'nilaiSiswa']
+    );
+
     $app->run();
 } catch (Throwable $e) {
     error_log($e->__toString());
