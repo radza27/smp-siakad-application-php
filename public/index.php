@@ -7,6 +7,7 @@ header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 require_once __DIR__ . '/../app/config/Database.php';
 require_once __DIR__ . '/../app/core/App.php';
+require_once __DIR__ . '/../app/core/Notifier.php';
 foreach (
     [
         'Guru',
@@ -38,14 +39,43 @@ try {
 
         'nilai-siswa' => new NilaiSiswaController($db),
     ];
+    // Membungkus operasi tulis: setelah sukses, kirim event realtime ke WebSocket Server.
+    $withNotify = function (string $path, string $action, callable $handler): callable {
+        return function () use ($path, $action, $handler) {
+            $handler();
+            $status = http_response_code();
+            if ($status !== false && $status >= 400) return;
+            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+            Notifier::send($path . '.changed', ['resource' => $path, 'action' => $action]);
+        };
+    };
     foreach ($resources as $path => $controller) {
         $app->route('GET', "/api/{$path}", [$controller, 'index']);
         $app->route('GET', "/api/{$path}/show", [$controller, 'show']);
-        $app->route('POST', "/api/{$path}", [$controller, 'store']);
-        $app->route('PUT', "/api/{$path}", [$controller, 'update']);
-        $app->route('PATCH', "/api/{$path}", [$controller, 'update']);
-        $app->route('DELETE', "/api/{$path}", [$controller, 'destroy']);
+        $app->route('POST', "/api/{$path}", $withNotify($path, 'created', [$controller, 'store']));
+        $app->route('PUT', "/api/{$path}", $withNotify($path, 'updated', [$controller, 'update']));
+        $app->route('PATCH', "/api/{$path}", $withNotify($path, 'updated', [$controller, 'update']));
+        $app->route('DELETE', "/api/{$path}", $withNotify($path, 'deleted', [$controller, 'destroy']));
     }
+    // Statistik dashboard: hanya COUNT di database, tanpa mengirim seluruh baris.
+    $app->route('GET', '/api/statistik', function () use ($db) {
+        $count = fn(string $table): int => (int) $db->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();
+        $tingkat = $db->query('SELECT DISTINCT tingkat FROM kelas ORDER BY FIELD(tingkat, \'VII\', \'VIII\', \'IX\')')
+            ->fetchAll(PDO::FETCH_COLUMN);
+        http_response_code(200);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success' => true,
+            'message' => 'Statistik berhasil diambil.',
+            'data' => [
+                'siswa' => $count('siswa'),
+                'guru' => $count('guru'),
+                'kelas' => $count('kelas'),
+                'mapel' => $count('mapel'),
+                'tingkat' => $tingkat,
+            ],
+        ], JSON_UNESCAPED_UNICODE);
+    });
     $app->route('GET', '/', function () {
         http_response_code(200); header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['success'=>true,'message'=>'SIEJA Data Master API aktif.','data'=>['version'=>'1.0.0','resources'=>['guru','mapel','kelas','siswa']]]);

@@ -19,6 +19,16 @@ abstract class BaseController
         return $data;
     }
 
+    /** @return array{0:int,1:int} [page, limit] dari query string (limit maksimal 200). */
+    protected function pagination(): array
+    {
+        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+        if (!$page || $page < 1) $page = 1;
+        $limit = filter_var($_GET['limit'] ?? 50, FILTER_VALIDATE_INT);
+        if (!$limit || $limit < 1) $limit = 50;
+        return [$page, min($limit, 200)];
+    }
+
     protected function id(): int
     {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);

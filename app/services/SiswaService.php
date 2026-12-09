@@ -17,6 +17,18 @@ class SiswaService
         return $this->dao->getAll();
     }
 
+    public function getPage(int $page, int $limit, string $search): array
+    {
+        $result = $this->dao->getPage($page, $limit, trim($search));
+        return [
+            'items' => $result['items'],
+            'total' => $result['total'],
+            'page' => $page,
+            'limit' => $limit,
+            'total_pages' => max(1, (int) ceil($result['total'] / $limit)),
+        ];
+    }
+
     public function getById(int $id): Siswa
     {
         $row = $this->dao->getById($id);

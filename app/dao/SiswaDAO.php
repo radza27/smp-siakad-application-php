@@ -12,6 +12,28 @@ class SiswaDAO extends BaseDAO
         return array_map(fn(array $row) => new Siswa($row), $this->fetchAll($this->select . ' ORDER BY s.nama'));
     }
 
+    /** Satu halaman data siswa (LIMIT/OFFSET) beserta total baris yang cocok dengan pencarian. */
+    public function getPage(int $page, int $limit, string $search = ''): array
+    {
+        $where = '';
+        $params = [];
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '\\%_') . '%';
+            $where = ' WHERE (s.nama LIKE ? OR s.nisn LIKE ? OR k.nama LIKE ?)';
+            $params = [$like, $like, $like];
+        }
+        $total = (int) ($this->fetchOne(
+            'SELECT COUNT(*) AS total FROM siswa s INNER JOIN kelas k ON k.id_kelas = s.id_kelas' . $where,
+            $params
+        )['total'] ?? 0);
+        $offset = ($page - 1) * $limit;
+        $rows = $this->fetchAll(
+            $this->select . $where . ' ORDER BY s.nama, s.id_siswa LIMIT ' . $limit . ' OFFSET ' . $offset,
+            $params
+        );
+        return ['items' => array_map(fn(array $row) => new Siswa($row), $rows), 'total' => $total];
+    }
+
     public function getById(int $id): ?Siswa
     {
         $row = $this->fetchOne($this->select . ' WHERE s.id_siswa = ?', [$id]);
