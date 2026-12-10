@@ -12,7 +12,24 @@ class SiswaController extends BaseController
         // Dengan ?page=... data dikirim per halaman; tanpa itu tetap seluruh data (kompatibel dengan laporan).
         if (isset($_GET['page'])) {
             [$page, $limit] = $this->pagination();
-            $this->json($this->service->getPage($page, $limit, (string) ($_GET['q'] ?? '')), 'Daftar siswa berhasil diambil.');
+            $limit = min($limit, 50);
+            $idKelas = null;
+            if (isset($_GET['id_kelas']) && $_GET['id_kelas'] !== '') {
+                $validatedIdKelas = filter_var($_GET['id_kelas'], FILTER_VALIDATE_INT);
+                if ($validatedIdKelas === false || $validatedIdKelas < 1) {
+                    throw new InvalidArgumentException('Filter id_kelas tidak valid.');
+                }
+                $idKelas = (int) $validatedIdKelas;
+            }
+            $this->json(
+                $this->service->getPage(
+                    $page,
+                    $limit,
+                    (string) ($_GET['q'] ?? ''),
+                    $idKelas === null ? null : (int) $idKelas
+                ),
+                'Daftar siswa berhasil diambil.'
+            );
             return;
         }
         $this->json($this->service->getAll(), 'Daftar siswa berhasil diambil.');

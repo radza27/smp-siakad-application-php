@@ -12,7 +12,19 @@ class GuruController extends BaseController
         // Dengan ?page=... data dikirim per halaman; tanpa itu tetap seluruh data (kompatibel dengan laporan).
         if (isset($_GET['page'])) {
             [$page, $limit] = $this->pagination();
-            $this->json($this->service->getPage($page, $limit, (string) ($_GET['q'] ?? '')), 'Daftar guru berhasil diambil.');
+                        $gender = (string) ($_GET['jenis_kelamin'] ?? '');
+            if ($gender !== '' && !in_array($gender, ['L', 'P'], true)) {
+                throw new InvalidArgumentException('Filter jenis kelamin tidak valid.');
+            }
+            $this->json(
+                $this->service->getPage(
+                    $page,
+                    $limit,
+                    (string) ($_GET['q'] ?? ''),
+                    $gender !== '' ? $gender : null
+                ),
+                'Daftar guru berhasil diambil.'
+            );
             return;
         }
         $this->json($this->service->getAll(), 'Daftar guru berhasil diambil.');

@@ -17,9 +17,9 @@ class GuruService
         return $this->dao->getAll();
     }
 
-    public function getPage(int $page, int $limit, string $search): array
+    public function getPage(int $page, int $limit, string $search, ?string $gender = null): array
     {
-        $result = $this->dao->getPage($page, $limit, trim($search));
+        $result = $this->dao->getPage($page, $limit, trim($search), $gender);
         return [
             'items' => $result['items'],
             'total' => $result['total'],

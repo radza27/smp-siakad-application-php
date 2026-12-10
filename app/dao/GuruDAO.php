@@ -12,24 +12,56 @@ class GuruDAO extends BaseDAO
         ));
     }
 
-    /** Satu halaman data guru (LIMIT/OFFSET) beserta total baris yang cocok dengan pencarian. */
-    public function getPage(int $page, int $limit, string $search = ''): array
-    {
-        $where = '';
+    /** Satu halaman data guru dengan pencarian dan filter jenis kelamin. */
+    public function getPage(
+        int $page,
+        int $limit,
+        string $search = '',
+        ?string $gender = null
+    ): array {
+        $conditions = [];
         $params = [];
+
         if ($search !== '') {
             $like = '%' . addcslashes($search, '\\%_') . '%';
-            $where = ' WHERE (nama LIKE ? OR nip LIKE ?)';
-            $params = [$like, $like];
+            $conditions[] = '(nama LIKE ? OR nip LIKE ?)';
+            $params[] = $like;
+            $params[] = $like;
         }
-        $total = (int) ($this->fetchOne('SELECT COUNT(*) AS total FROM guru' . $where, $params)['total'] ?? 0);
+
+        if ($gender !== null && $gender !== '') {
+            $conditions[] = 'jenis_kelamin = ?';
+            $params[] = $gender;
+        }
+
+        $where = $conditions
+            ? ' WHERE ' . implode(' AND ', $conditions)
+            : '';
+
+        $total = (int) (
+            $this->fetchOne(
+                'SELECT COUNT(*) AS total FROM guru' . $where,
+                $params
+            )['total'] ?? 0
+        );
+
         $offset = ($page - 1) * $limit;
+
         $rows = $this->fetchAll(
-            'SELECT id_guru, nama, jenis_kelamin, nip FROM guru' . $where
-            . ' ORDER BY nama, id_guru LIMIT ' . $limit . ' OFFSET ' . $offset,
+            'SELECT id_guru, nama, jenis_kelamin, nip FROM guru'
+            . $where
+            . ' ORDER BY nama, id_guru LIMIT ' . $limit
+            . ' OFFSET ' . $offset,
             $params
         );
-        return ['items' => array_map(fn(array $row) => new Guru($row), $rows), 'total' => $total];
+
+        return [
+            'items' => array_map(
+                fn(array $row) => new Guru($row),
+                $rows
+            ),
+            'total' => $total
+        ];
     }
 
     public function getById(int $id): ?Guru
